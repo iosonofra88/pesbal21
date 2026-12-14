@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "ord": 100,
+    "name": "WEPES Heritage",
+    "color": "White / Black"
+  },
+  {
+    "id": 301,
+    "ord": 8,
+    "name": "FUTURE Grip 5.1 Hybrid",
+    "color": "Puma Black / Shocking Orange / Puma White"
+  },
+  {
+    "id": 311,
+    "ord": 9,
+    "name": "ULTRA Grip 1 Hybrid Pro",
+    "color": "Shocking Orange / Puma Black / Puma White"
+  },
+  {
+    "id": 601,
+    "ord": 10,
+    "name": "Attrakt G3 Fusion Guardian",
+    "color": "Black / Shocking Orange / Deep Blue"
+  },
+  {
+    "id": 801,
+    "ord": 12,
+    "name": "Pure Alliance gloves",
+    "color": "Yellow / White / Black"
+  },
+  {
+    "id": 901,
+    "ord": 3,
+    "name": "PHENOMENON MAGNETIC PACIFIC",
+    "color": "Blue / Lime / White / Black"
+  }
+]

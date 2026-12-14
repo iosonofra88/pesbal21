@@ -1,0 +1,11 @@
+# Allowlist mode: keep personal PS4 saves, raw game binaries, backups, and third-party tools out of git
+*
+
+!.gitignore
+!.github/
+!.github/workflows/
+!.github/workflows/pages.yml
+!README.md
+!web/
+!web/.nojekyll
+!web/**

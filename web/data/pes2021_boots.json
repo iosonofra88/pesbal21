@@ -1,0 +1,212 @@
+[
+  {
+    "id": 51,
+    "ord": 213,
+    "name": "WEPES Classic",
+    "color": "Black / White",
+    "mat": "Kangaroo Leather"
+  },
+  {
+    "id": 52,
+    "ord": 214,
+    "name": "WEPES Classic",
+    "color": "Black / Gray",
+    "mat": "Kangaroo Leather"
+  },
+  {
+    "id": 61,
+    "ord": 200,
+    "name": "WEPES Heritage",
+    "color": "White",
+    "mat": "Kangaroo Leather"
+  },
+  {
+    "id": 62,
+    "ord": 201,
+    "name": "WEPES Heritage",
+    "color": "Black",
+    "mat": "Kangaroo Leather"
+  },
+  {
+    "id": 63,
+    "ord": 202,
+    "name": "WEPES Heritage",
+    "color": "Red",
+    "mat": "Kangaroo Leather"
+  },
+  {
+    "id": 64,
+    "ord": 203,
+    "name": "WEPES Heritage",
+    "color": "Blue",
+    "mat": "Kangaroo Leather"
+  },
+  {
+    "id": 65,
+    "ord": 204,
+    "name": "WEPES Heritage",
+    "color": "Yellow",
+    "mat": "Kangaroo Leather"
+  },
+  {
+    "id": 66,
+    "ord": 205,
+    "name": "WEPES Heritage",
+    "color": "Green",
+    "mat": "Kangaroo Leather"
+  },
+  {
+    "id": 71,
+    "ord": 206,
+    "name": "WEPES EX",
+    "color": "Pink",
+    "mat": "Kangaroo Leather / Synthetic Leather"
+  },
+  {
+    "id": 72,
+    "ord": 207,
+    "name": "WEPES EX",
+    "color": "Light Blue",
+    "mat": "Kangaroo Leather / Synthetic Leather"
+  },
+  {
+    "id": 73,
+    "ord": 208,
+    "name": "WEPES EX",
+    "color": "Yellowish Green",
+    "mat": "Kangaroo Leather / Synthetic Leather"
+  },
+  {
+    "id": 81,
+    "ord": 209,
+    "name": "WEPES SP2000",
+    "color": "Orange",
+    "mat": "Synthetic Leather"
+  },
+  {
+    "id": 82,
+    "ord": 210,
+    "name": "WEPES SP2000",
+    "color": "Violet",
+    "mat": "Synthetic Leather"
+  },
+  {
+    "id": 83,
+    "ord": 211,
+    "name": "WEPES SP2000",
+    "color": "Silver",
+    "mat": "Synthetic Leather"
+  },
+  {
+    "id": 84,
+    "ord": 212,
+    "name": "WEPES SP2000",
+    "color": "Gold",
+    "mat": "Synthetic Leather"
+  },
+  {
+    "id": 1051,
+    "ord": 39,
+    "name": "X 19+ Uniforia Pack",
+    "color": "FTWR White / Core Black / Shock Pink / Sky Tint / Off White",
+    "mat": "Synthetic"
+  },
+  {
+    "id": 1061,
+    "ord": 29,
+    "name": "Predator 20+ Uniforia Pack",
+    "color": "FTWR White / Core Black / Pop / Signal Green",
+    "mat": "Primeknit / Synthetic"
+  },
+  {
+    "id": 1071,
+    "ord": 19,
+    "name": "Nemeziz 19+ Uniforia Pack",
+    "color": "FTWR White / Core Black / Signal Green / Team Royal Blue / Crystal White",
+    "mat": "Synthetic"
+  },
+  {
+    "id": 1081,
+    "ord": 9,
+    "name": "Copa 20+ Uniforia Pack",
+    "color": "FTWR White / Core Black / Signal Green / Purple Tint / Silver Met",
+    "mat": "Leather / Fast Tech"
+  },
+  {
+    "id": 2021,
+    "ord": 109,
+    "name": "MERCURIAL SUPERFLY VII",
+    "color": "White / Total Orange / Black",
+    "mat": "Flyknit"
+  },
+  {
+    "id": 2022,
+    "ord": 108,
+    "name": "MERCURIAL SUPERFLY VII",
+    "color": "Laser Orange / Black / White",
+    "mat": "Flyknit"
+  },
+  {
+    "id": 2051,
+    "ord": 139,
+    "name": "TIEMPO LEGEND VIII",
+    "color": "White / Black / Hyper Royal",
+    "mat": "Leather / Flyknit"
+  },
+  {
+    "id": 2061,
+    "ord": 119,
+    "name": "PHANTOM GT",
+    "color": "White / Pink Blast / Black / Hyper Pink",
+    "mat": "Flyknit"
+  },
+  {
+    "id": 2071,
+    "ord": 129,
+    "name": "PHANTOM GT DF",
+    "color": "Black / Metallic Silver / Pink Blast",
+    "mat": "Flyknit"
+  },
+  {
+    "id": 3041,
+    "ord": 159,
+    "name": "ULTRA 1.1",
+    "color": "Shocking Orange / Puma Black / Puma White / Dark Grey",
+    "mat": "evoKNIT sock, SPRINTWEB technology K-Leather, RAPIDSPRINT outsole"
+  },
+  {
+    "id": 3051,
+    "ord": 149,
+    "name": "FUTURE 6.1 NETFIT",
+    "color": "Shocking Orange / Puma Black / Puma White / Dark Grey",
+    "mat": "Knit upper, NETFIT technology RAPIDAGILITY outsole"
+  },
+  {
+    "id": 4031,
+    "ord": 179,
+    "name": "VELOCITA 5",
+    "color": "Toreador / White / Merlot",
+    "mat": "Synthetic Upper / Pebax Outsole / Knitted Insock"
+  },
+  {
+    "id": 5011,
+    "ord": 69,
+    "name": "MORELIA NEO III",
+    "color": "Blue / White",
+    "mat": "Synthetic Leather / Kangaroo Leather"
+  },
+  {
+    "id": 5031,
+    "ord": 79,
+    "name": "REBULA CUP",
+    "color": "Blue / White",
+    "mat": "Kangaroo Leather / Synthetic Leather"
+  },
+  {
+    "id": 7021,
+    "ord": 89,
+    "name": "FURON PRO",
+    "color": "Cobalt",
+    "mat": "Fit Weave"
+  }
+]

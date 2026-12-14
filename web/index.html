@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PES 2021 • PS4 BAL Editor (Web)</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!--
+    THESIS: Client-side PS4 Become A Legend binary save workstation—edit decrypted data.bin and repackage GarlicSaves ZIPs locally in RAM with zero installs.
+    OWN-WORLD: Stadium-slate dark (#0c1322/#151f33), crisp hairline borders (#3b4c68), sky accent (#38bdf8), emerald commit action (#047857), tabular numerals.
+    STORY: Drop your decrypted GarlicSaves ZIP or BL00000000 folder, tune stats/positions/skills/motions/appearance/face, export a clean ZIP ready for re-signing.
+    FIRST VIEWPORT: Header toolbar + Drag/Drop save loader (collapses into compact Football Hero Card + OVR badge + 8 workspace tabs on load).
+    FORM: Operate desktop/responsive tab workbench inheriting the Python desktop identity.
+    FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance.
+  -->
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-row topbar-brand-row">
+        <div class="brand-lockup">
+          <span class="brand-title">PES 2021 &bull; PS4 BAL EDITOR</span>
+          <span class="brand-sub" data-i18n="web_subtitle">Save Editor PS4 nel Browser (100% Locale)</span>
+        </div>
+        <div class="topbar-right">
+          <span class="privacy-chip" data-i18n="privacy_note">100% Locale &amp; Offline &bull; Nessun dato lascia il tuo dispositivo</span>
+          <button type="button" id="btnGuide" class="btn btn-pill" data-i18n="btn_guide">Guida PS4 ?</button>
+          <label class="lang-switch">
+            <span data-i18n="lbl_lang">Lingua:</span>
+            <select id="langSelect" aria-label="Language">
+              <option value="en">EN</option>
+              <option value="it">IT</option>
+              <option value="es">ES</option>
+              <option value="de">DE</option>
+              <option value="fr">FR</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="topbar-row topbar-actions-row">
+        <div class="file-controls">
+          <input id="fileInput" type="file" accept=".zip,.bin,application/zip,application/octet-stream" hidden />
+          <input id="folderInput" type="file" webkitdirectory directory multiple hidden />
+          <button type="button" id="btnOpenSave" class="btn" data-i18n="btn_open_save">Apri File / ZIP...</button>
+          <button type="button" id="btnOpenFolder" class="btn" data-i18n="btn_open_folder">Apri Cartella BL...</button>
+          <button type="button" id="btnResetOrig" class="btn" disabled data-i18n="btn_reset_orig">Ripristina Originale</button>
+        </div>
+
+        <div class="export-controls">
+          <button type="button" id="btnDownloadBin" class="btn" disabled data-i18n="btn_download_bin">Scarica data.bin</button>
+          <button type="button" id="btnExportZip" class="btn btn-primary" disabled data-i18n="btn_export_zip">Esporta ZIP GarlicSaves</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero-card card" aria-live="polite">
+      <div id="ovrBadge" class="ovr-badge ovr-empty" tabindex="0">VG: --</div>
+      <div class="hero-main">
+        <h1 id="heroTitle" class="hero-title" data-i18n="hero_title_none">Nessun salvataggio caricato</h1>
+        <p id="heroSub" class="hero-sub" data-i18n="hero_sub_none">Trascina qui lo ZIP decifrato di GarlicSaves o seleziona data.bin.</p>
+      </div>
+      <div class="hero-meta">
+        <span id="dirtyBadge" class="badge badge-warn hidden" data-i18n="dirty_badge">&#9679; Non salvato</span>
+        <span id="fileBadge" class="badge badge-file hidden"></span>
+        <span id="pkgBadge" class="badge badge-muted hidden"></span>
+        <span id="heroTech" class="tech-pill hidden" tabindex="0"></span>
+      </div>
+    </section>
+
+    <section id="dropZone" class="dropzone" tabindex="0" role="button" aria-label="Load save dropzone">
+      <div class="dropzone-inner">
+        <div class="drop-icon" aria-hidden="true">&#128190;</div>
+        <div>
+          <p class="drop-title" data-i18n="drop_title">Trascina qui lo ZIP decifrato di GarlicSaves, la cartella BL00000000 o data.bin</p>
+          <p class="drop-sub" data-i18n="drop_sub">Nessun file viene inviato online: tutto viene letto e modificato nella memoria del tuo browser.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="landingGuide" class="guide-grid">
+      <article class="card guide-card">
+        <h2 data-i18n="guide_tab_garlic">GarlicSaves Online (PS4 Originale)</h2>
+        <p class="guide-pre" data-i18n="guide_garlic_body"></p>
+      </article>
+      <article class="card guide-card">
+        <h2 data-i18n="guide_tab_jb">PS4 Jailbreak (Apollo Save Tool)</h2>
+        <p class="guide-pre" data-i18n="guide_jb_body"></p>
+      </article>
+    </section>
+
+    <nav class="tabs-bar" role="tablist" aria-label="BAL Editor Sections" id="tabList">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="general" id="tabBtn-general" disabled data-i18n="tab_general">Generale</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="abilities" id="tabBtn-abilities" disabled data-i18n="tab_abilities">Abilità (25)</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="positions" id="tabBtn-positions" disabled data-i18n="tab_positions">Posizioni</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="skills" id="tabBtn-skills" disabled data-i18n="tab_skills">Skill &amp; Stili COM</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="motions" id="tabBtn-motions" disabled data-i18n="tab_motions">Movimenti</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="appearance" id="tabBtn-appearance" disabled data-i18n="tab_appearance">Aspetto &amp; Scarpini</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="combiner" id="tabBtn-combiner" disabled data-i18n="tab_combiner">Combinatore 4D</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="database" id="tabBtn-database" disabled>Database</button>
+    </nav>
+
+    <main class="panels-wrap">
+      <!-- TAB 0: GENERAL -->
+      <section class="tab-panel active" role="tabpanel" id="panel-general" aria-labelledby="tabBtn-general">
+        <div class="grid-2">
+          <fieldset class="card">
+            <legend data-i18n="grp_identity">Identità &amp; Fisico</legend>
+            <div class="form-grid">
+              <label for="fldName" data-i18n="fld_name">Nome Giocatore</label>
+              <input id="fldName" type="text" maxlength="45" />
+
+              <label for="fldShirtName" data-i18n="fld_shirt_name">Nome Maglia (ASCII)</label>
+              <div class="input-with-hint">
+                <input id="fldShirtName" type="text" maxlength="15" />
+                <span id="shirtAsciiHint" class="mini-hint">ASCII max 15 (0/15)</span>
+              </div>
+
+              <label for="fldHeight" data-i18n="fld_height">Altezza (140-220 cm)</label>
+              <input id="fldHeight" type="number" min="140" max="220" />
+
+              <label for="fldWeight" data-i18n="fld_weight">Peso (40-135 kg)</label>
+              <input id="fldWeight" type="number" min="40" max="135" />
+
+              <label for="fldAge" data-i18n="fld_age">Età (15-50)</label>
+              <input id="fldAge" type="number" min="15" max="50" />
+
+              <label for="fldFoot" data-i18n="fld_foot">Piede Preferito</label>
+              <select id="fldFoot"></select>
+
+              <label for="fldNat" data-i18n="fld_nat">Nazionalità</label>
+              <select id="fldNat"></select>
+            </div>
+          </fieldset>
+
+          <fieldset class="card">
+            <legend data-i18n="grp_club_role">Ruolo, Piede &amp; Maglia</legend>
+            <div class="form-grid">
+              <label for="fldRegPos" data-i18n="fld_reg_pos">Posizione Registrata</label>
+              <select id="fldRegPos"></select>
+
+              <label for="fldStyle" data-i18n="fld_playing_style">Stile di Gioco</label>
+              <select id="fldStyle"></select>
+
+              <label for="fldWeakUsage" data-i18n="fld_weak_usage">Uso Piede Debole (1-4)</label>
+              <select id="fldWeakUsage"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+
+              <label for="fldWeakAcc" data-i18n="fld_weak_acc">Precisione Piede Debole (1-4)</label>
+              <select id="fldWeakAcc"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+
+              <label for="fldForm" data-i18n="fld_form">Forma (1-8)</label>
+              <select id="fldForm"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
+
+              <label for="fldInjury" data-i18n="fld_injury">Resistenza Infortuni (1-4)</label>
+              <select id="fldInjury"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+
+              <label for="fldClubShirt" data-i18n="fld_club_shirt">Numero Maglia Club</label>
+              <input id="fldClubShirt" type="number" min="0" max="999" />
+
+              <label for="fldNatShirt" data-i18n="fld_nat_shirt">Numero Maglia Nazionale</label>
+              <input id="fldNatShirt" type="number" min="0" max="999" />
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="desc-banner card" aria-live="polite">
+          <p id="generalDescText" data-i18n="general_desc_hint">Passa il mouse o seleziona Stile di Gioco, Piede Debole, Forma o Infortuni per vedere l'effetto in partita.</p>
+        </div>
+      </section>
+
+      <!-- TAB 1: ABILITIES -->
+      <section class="tab-panel" role="tabpanel" id="panel-abilities" aria-labelledby="tabBtn-abilities">
+        <div class="toolbar-card card">
+          <div class="toolbar-left">
+            <span id="abOvrInline" class="inline-ovr">VG: --</span>
+            <button type="button" class="btn btn-pill" data-all-attr="99">99</button>
+            <button type="button" class="btn btn-pill" data-all-attr="95">95</button>
+            <button type="button" class="btn btn-pill" data-all-attr="90">90</button>
+            <button type="button" class="btn btn-pill" data-all-attr="85">85</button>
+            <button type="button" class="btn btn-pill" data-all-attr="75">75</button>
+            <button type="button" id="btnMaxOutfield" class="btn btn-secondary" data-i18n="btn_max_outfield">Max Campo (99)</button>
+          </div>
+          <button type="button" class="btn btn-pill js-undo" data-i18n="btn_undo">Annulla</button>
+        </div>
+
+        <div class="abilities-grid">
+          <fieldset class="card">
+            <legend data-i18n="grp_atk_tech">Attacco &amp; Tecnica</legend>
+            <div id="attrGroup0" class="attr-list"></div>
+          </fieldset>
+          <fieldset class="card">
+            <legend data-i18n="grp_phy_def">Velocità, Fisico &amp; Difesa</legend>
+            <div id="attrGroup1" class="attr-list"></div>
+          </fieldset>
+          <div class="col-stack">
+            <fieldset class="card">
+              <legend data-i18n="grp_gk">Portiere</legend>
+              <div id="attrGroup2" class="attr-list"></div>
+            </fieldset>
+            <fieldset class="card radar-card">
+              <legend data-i18n="hex_cur_only">Profilo Esagonale Live (6 Assi PES)</legend>
+              <svg id="liveRadarSvg" class="radar-svg" viewBox="0 0 280 185" role="img" aria-label="PES 6-axis hexagon"></svg>
+            </fieldset>
+          </div>
+        </div>
+
+        <div class="desc-banner card" aria-live="polite">
+          <p id="attrDescText" data-i18n="attr_desc_hint">Passa il mouse sopra un'abilità per leggere cosa fa in partita.</p>
+        </div>
+      </section>
+
+      <!-- TAB 2: POSITIONS -->
+      <section class="tab-panel" role="tabpanel" id="panel-positions" aria-labelledby="tabBtn-positions">
+        <div class="toolbar-card card">
+          <div class="toolbar-left">
+            <button type="button" class="btn btn-secondary" data-all-pos="A">A</button>
+            <button type="button" class="btn btn-pill" data-all-pos="B">B</button>
+            <button type="button" class="btn btn-pill" data-all-pos="C">C</button>
+          </div>
+          <button type="button" class="btn btn-pill js-undo" data-i18n="btn_undo">Annulla</button>
+        </div>
+
+        <div class="grid-3">
+          <fieldset class="card"><legend data-i18n="grp_pos_atk">Attacco</legend><div id="posGroup0" class="pos-list"></div></fieldset>
+          <fieldset class="card"><legend data-i18n="grp_pos_mid">Centrocampo</legend><div id="posGroup1" class="pos-list"></div></fieldset>
+          <fieldset class="card"><legend data-i18n="grp_pos_def">Difesa &amp; Portiere</legend><div id="posGroup2" class="pos-list"></div></fieldset>
+        </div>
+
+        <fieldset class="card pitch-card">
+          <legend data-i18n="pitch_title">Mappa Campo (clicca un ruolo)</legend>
+          <svg id="pitchSvg" class="pitch-svg" viewBox="0 0 760 220" role="img" aria-label="Interactive pitch positions"></svg>
+          <div class="pitch-legend" id="pitchLegend" aria-hidden="true">
+            <span class="leg-item"><span class="leg-dot leg-a"></span><span data-i18n="pitch_leg_a">A = Naturale</span></span>
+            <span class="leg-item"><span class="leg-dot leg-b"></span><span data-i18n="pitch_leg_b">B = Adattabile</span></span>
+            <span class="leg-item"><span class="leg-dot leg-c"></span><span data-i18n="pitch_leg_c">C = Non adatto</span></span>
+            <span class="leg-item"><span class="leg-dot leg-reg"></span><span data-i18n="pitch_leg_reg">Bordo oro = Pos. Registrata</span></span>
+          </div>
+        </fieldset>
+      </section>
+
+      <!-- TAB 3: SKILLS & COM -->
+      <section class="tab-panel" role="tabpanel" id="panel-skills" aria-labelledby="tabBtn-skills">
+        <div class="toolbar-card card">
+          <div class="toolbar-left">
+            <label for="skillFilter" data-i18n="lbl_skill_filter">Filtra skill:</label>
+            <input id="skillFilter" type="search" class="search-sm" />
+            <span id="skillCountLabel" class="count-pill"></span>
+            <button type="button" id="btnSelectAllSkills" class="btn btn-secondary" data-i18n="btn_select_all_skills">Seleziona Tutte Skill</button>
+            <button type="button" id="btnClearSkills" class="btn btn-pill" data-i18n="btn_clear_skills">Pulisci Skill</button>
+          </div>
+          <button type="button" class="btn btn-pill js-undo" data-i18n="btn_undo">Annulla</button>
+        </div>
+
+        <fieldset class="card">
+          <legend data-i18n="hdr_skills">Abilità Giocatore (41)</legend>
+          <div id="skillsGrid" class="check-grid"></div>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend data-i18n="hdr_com">Stili di Gioco COM (7)</legend>
+          <div id="comGrid" class="check-grid"></div>
+        </fieldset>
+
+        <div class="desc-banner card" aria-live="polite">
+          <p id="skillDescText" data-i18n="skill_desc_hint">Passa il mouse sopra una Skill o uno Stile COM per vedere l'effetto in partita.</p>
+        </div>
+      </section>
+
+      <!-- TAB 4: MOTIONS -->
+      <section class="tab-panel" role="tabpanel" id="panel-motions" aria-labelledby="tabBtn-motions">
+        <fieldset class="card">
+          <legend data-i18n="grp_motions">Stili di Movimento &amp; Esultanza</legend>
+          <div class="grid-2 motions-grid">
+            <div class="form-grid" id="motionsLeft"></div>
+            <div class="form-grid" id="motionsRight"></div>
+          </div>
+        </fieldset>
+        <div class="desc-banner card" aria-live="polite">
+          <p id="motionsSummaryText"></p>
+        </div>
+        <div class="note-row">
+          <p class="muted-note" data-i18n="motions_note"></p>
+          <button type="button" id="btnToMixer" class="btn btn-secondary" data-i18n="btn_to_mixer">Cerca giocatore nel Combinatore &rarr;</button>
+        </div>
+      </section>
+
+      <!-- TAB 5: APPEARANCE -->
+      <section class="tab-panel" role="tabpanel" id="panel-appearance" aria-labelledby="tabBtn-appearance">
+        <fieldset class="card">
+          <legend data-i18n="grp_app_main">Aspetto, Scarpini &amp; Corporatura</legend>
+          <div class="app-top-grid">
+            <div class="app-row">
+              <label for="fldBaseCopy" data-i18n="lbl_base_copy">ID Base Copy (Volto Reale)</label>
+              <div class="inline-group">
+                <input id="fldBaseCopy" type="number" min="0" max="99999999" class="input-sm" />
+                <button type="button" id="btnZeroFace" class="btn btn-pill" data-i18n="btn_zero">0 (Nessuno)</button>
+                <span id="baseCopyLabel" class="highlight-text"></span>
+              </div>
+            </div>
+            <div class="app-row">
+              <label for="fldBootId" data-i18n="lbl_boot_id">Boot ID (Scarpini)</label>
+              <div class="inline-group">
+                <input id="fldBootId" type="number" min="1" max="9999" class="input-sm" />
+                <select id="bootSelect" class="select-boot" aria-label="Boot model"></select>
+                <span id="bootLabel" class="highlight-text"></span>
+                <span class="muted-inline" data-i18n="lbl_edited_face">Edited Face Bit:</span>
+                <strong id="editedFaceVal">-</strong>
+              </div>
+            </div>
+          </div>
+
+          <fieldset class="subcard">
+            <legend data-i18n="phys_box">Corporatura (P1..P14)</legend>
+            <div class="phys-wrap">
+              <div id="physGrid" class="phys-grid"></div>
+              <button type="button" id="btnResetPhys" class="btn btn-pill" data-i18n="btn_reset_0">Reset 0</button>
+            </div>
+          </fieldset>
+        </fieldset>
+
+        <fieldset class="card">
+          <legend id="faceSearchLegend">Ricerca Volto Base Copy</legend>
+          <div class="search-toolbar">
+            <label for="faceSearch" data-i18n="lbl_search_face">Cerca:</label>
+            <input id="faceSearch" type="search" />
+            <label class="inline-check"><input type="checkbox" id="faceOnlySave" checked /> <span data-i18n="chk_only_save">Solo presenti nel salvataggio</span></label>
+            <label class="inline-check"><input type="checkbox" id="faceIncludeLegends" checked /> <span id="faceLegendsLabel">Includi Leggende PES 2021</span></label>
+            <span id="faceCountLabel" class="count-pill"></span>
+          </div>
+          <div id="faceListbox" class="custom-listbox listbox-sm" role="listbox" tabindex="0" aria-label="Face results"></div>
+        </fieldset>
+
+        <p class="muted-note" data-i18n="face_note"></p>
+      </section>
+
+      <!-- TAB 6: COMBINER 4D -->
+      <section class="tab-panel" role="tabpanel" id="panel-combiner" aria-labelledby="tabBtn-combiner">
+        <div class="grid-2 combiner-grid">
+          <fieldset class="card">
+            <legend data-i18n="comb_face_box">1. VOLTO (Base Copy)</legend>
+            <div class="comb-block">
+              <div class="search-inline"><label for="combFaceQ" data-i18n="lbl_search_short">Cerca:</label><input id="combFaceQ" type="search" /></div>
+              <select id="combFaceSel" aria-label="Combiner face"></select>
+              <button type="button" id="btnCombApplyFace" class="btn btn-secondary" data-i18n="btn_apply_face">Applica VOLTO</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="card">
+            <legend data-i18n="comb_phys_box">2. FISICO (Altezza / Peso / Piede)</legend>
+            <div class="comb-block">
+              <div class="search-inline"><label for="combPhysQ" data-i18n="lbl_search_short">Cerca:</label><input id="combPhysQ" type="search" /></div>
+              <select id="combPhysSel" aria-label="Combiner physique"></select>
+              <button type="button" id="btnCombApplyPhys" class="btn btn-secondary" data-i18n="btn_apply_phys">Applica FISICO</button>
+            </div>
+          </fieldset>
+
+          <fieldset class="card">
+            <legend id="combAnimLegend">3. ANIMAZIONI</legend>
+            <div class="comb-block">
+              <div class="search-inline"><label for="combAnimQ" data-i18n="lbl_search_short">Cerca:</label><input id="combAnimQ" type="search" /></div>
+              <select id="combAnimSel" aria-label="Combiner animations"></select>
+              <div class="inline-group">
+                <button type="button" id="btnCombApplyAnim" class="btn btn-secondary" data-i18n="btn_apply_anim">Applica ANIMAZIONI</button>
+                <button type="button" class="btn btn-pill js-open-motions" data-i18n="btn_open_motions">Movimenti...</button>
+              </div>
+              <div class="save-inline">
+                <label for="combAnimName" data-i18n="lbl_save_cur_as">Salva attuale come:</label>
+                <input id="combAnimName" type="text" />
+                <button type="button" id="btnCombSaveAnim" class="btn btn-pill" data-i18n="btn_save_short">Salva</button>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="card">
+            <legend id="combCelebLegend">4. ESULTANZE</legend>
+            <div class="comb-block">
+              <div class="search-inline"><label for="combCelebQ" data-i18n="lbl_search_short">Cerca:</label><input id="combCelebQ" type="search" /></div>
+              <select id="combCelebSel" aria-label="Combiner celebration"></select>
+              <div class="inline-group">
+                <button type="button" id="btnCombApplyCeleb" class="btn btn-secondary" data-i18n="btn_apply_celeb">Applica ESULTANZA</button>
+                <button type="button" class="btn btn-pill js-open-motions" data-i18n="btn_open_motions">Movimenti...</button>
+              </div>
+              <div class="save-inline">
+                <label for="combCelebNote" data-i18n="lbl_tag_celeb">Etichetta ID sel.:</label>
+                <input id="combCelebNote" type="text" />
+                <button type="button" id="btnCombSaveCeleb" class="btn btn-pill" data-i18n="btn_save_note">Salva Nota</button>
+              </div>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="note-row">
+          <p class="muted-note" data-i18n="comb_note"></p>
+          <div class="inline-group">
+            <input id="importNotesInput" type="file" accept=".json,application/json" hidden />
+            <button type="button" id="btnExportNotes" class="btn btn-pill" data-i18n="btn_export_presets">Esporta Note</button>
+            <button type="button" id="btnImportNotes" class="btn btn-pill" data-i18n="btn_import_presets">Importa Note</button>
+            <button type="button" class="btn btn-pill js-undo" data-i18n="btn_undo">Annulla</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 7: DATABASE -->
+      <section class="tab-panel" role="tabpanel" id="panel-database" aria-labelledby="tabBtn-database">
+        <div class="toolbar-card card">
+          <div class="toolbar-left grow">
+            <label for="presetSearch" data-i18n="db_search_lbl">Cerca giocatore (nome / squadra / ruolo):</label>
+            <input id="presetSearch" type="search" class="grow" />
+          </div>
+          <span id="presetCountLabel" class="count-pill"></span>
+        </div>
+
+        <div class="desc-banner card">
+          <p id="presetDetailText" data-i18n="db_detail_init">Seleziona un giocatore dalla lista per vedere i dettagli completi.</p>
+        </div>
+
+        <div class="db-main-grid">
+          <div id="presetListbox" class="custom-listbox listbox-lg" role="listbox" tabindex="0" aria-label="Preset players list"></div>
+          <fieldset class="card radar-card">
+            <legend data-i18n="hex_radar_title">Confronto Esagonale PES (Tuo = Blu &bull; Preset = Verde)</legend>
+            <svg id="dbRadarSvg" class="radar-svg" viewBox="0 0 280 210" role="img" aria-label="PES 6-axis comparison"></svg>
+            <div id="dbDeltaChips" class="delta-chips" aria-live="polite">
+              <p class="delta-empty" data-i18n="delta_none">Seleziona un giocatore dalla lista per confrontare VG e 6 assi.</p>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="toolbar-card card">
+          <div class="toolbar-left">
+            <button type="button" class="btn btn-secondary" data-apply-preset="phys" data-i18n="db_btn_phys">Copia Fisico (Altezza/Peso/Piede)</button>
+            <button type="button" class="btn btn-secondary" data-apply-preset="stats" data-i18n="db_btn_stats">Copia Stats + Posizioni + Skill</button>
+            <button type="button" class="btn btn-primary" data-apply-preset="all" data-i18n="db_btn_all">Copia TUTTO (tranne Nome/Volto)</button>
+          </div>
+          <button type="button" class="btn btn-pill js-undo" data-i18n="btn_undo">Annulla</button>
+        </div>
+
+        <p class="muted-note" data-i18n="db_note"></p>
+      </section>
+    </main>
+
+    <footer class="statusbar" aria-live="polite">
+      <span id="statusText" data-i18n="status_select_file">Seleziona il file data.bin decifrato o trascina lo ZIP di GarlicSaves.</span>
+      <span class="shortcut-hint">Ctrl+S &bull; Ctrl+E &bull; Web v1.0</span>
+    </footer>
+  </div>
+
+  <div id="hoverTooltip" class="tooltip" role="tooltip"></div>
+
+  <dialog id="guideDialog" class="guide-dialog" aria-labelledby="guideDialogTitle">
+    <div class="guide-dialog-head">
+      <h2 id="guideDialogTitle" data-i18n="guide_title">Come esportare e re-importare il salvataggio PS4</h2>
+      <button type="button" id="btnCloseGuide" class="btn btn-pill" data-i18n="guide_close">Chiudi</button>
+    </div>
+    <div class="guide-grid">
+      <article class="card guide-card">
+        <h3 data-i18n="guide_tab_garlic">GarlicSaves Online (PS4 Originale)</h3>
+        <p class="guide-pre" data-i18n="guide_garlic_body"></p>
+      </article>
+      <article class="card guide-card">
+        <h3 data-i18n="guide_tab_jb">PS4 Jailbreak (Apollo Save Tool)</h3>
+        <p class="guide-pre" data-i18n="guide_jb_body"></p>
+      </article>
+    </div>
+  </dialog>
+
+  <script src="./vendor/fflate.min.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
