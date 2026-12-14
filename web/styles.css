@@ -291,6 +291,8 @@ fieldset.subcard {
 .badge-warn {
   background-color: #451a03;
   color: #fbbf24;
+  border: 1px solid #92400e;
+  cursor: pointer;
 }
 
 .badge-muted {

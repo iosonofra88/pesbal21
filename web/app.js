@@ -1780,9 +1780,10 @@ function downloadDataBin() {
   if (!state.saveObj) return;
   try {
     const vals = collectInputs();
+    const prevLabel = state.saveObj.label || "data.bin";
     state.saveObj.writePlayer(vals);
     triggerDownload(state.saveObj.raw, "data.bin");
-    populateUiFromSave(new PS4BALSave(state.saveObj.raw, state.lang), false);
+    populateUiFromSave(new PS4BALSave(state.saveObj.raw, state.lang, prevLabel), false);
     setStatus(t("status_saved_ok", { name: "data.bin", sha: "browser" }), "ok");
   } catch (err) {
     setStatus(err.message, "err");
@@ -1805,10 +1806,11 @@ function exportGarlicZip() {
     for (const rel of REQUIRED_SCE_SYS) {
       entries[`${folder}/${rel}`] = state.sceSysFiles.get(rel);
     }
+    const prevLabel = state.saveObj.label || "data.bin";
     const zipBytes = window.fflate.zipSync(entries, { level: 1 });
     const outName = `${folder}_edited.zip`;
     triggerDownload(zipBytes, outName, "application/zip");
-    populateUiFromSave(new PS4BALSave(state.saveObj.raw, state.lang), false);
+    populateUiFromSave(new PS4BALSave(state.saveObj.raw, state.lang, prevLabel), false);
     setStatus(t("status_zip_done", { res: outName }), "ok");
   } catch (err) {
     setStatus(err.message, "err");
@@ -2077,6 +2079,15 @@ function wireEvents() {
   els.ovrBadge.addEventListener("focus", () => showTooltip(els.ovrBadge, t("ovr_tip")));
   els.ovrBadge.addEventListener("mouseleave", hideTooltip);
   els.ovrBadge.addEventListener("blur", hideTooltip);
+
+  els.dirtyBadge.addEventListener("mouseenter", () => scheduleTooltip(els.dirtyBadge, t("dirty_tip")));
+  els.dirtyBadge.addEventListener("focus", () => showTooltip(els.dirtyBadge, t("dirty_tip")));
+  els.dirtyBadge.addEventListener("mouseleave", hideTooltip);
+  els.dirtyBadge.addEventListener("blur", hideTooltip);
+  els.dirtyBadge.addEventListener("click", () => {
+    setStatus(t("dirty_tip"), "info");
+    flashFields([els.btnDownloadBin, els.btnExportZip]);
+  });
 
   // Hero Tech tooltip
   els.heroTech.addEventListener("mouseenter", () => {

@@ -26,7 +26,16 @@ export function tr(lang, key, kwargs = null) {
   const table = TRANSLATIONS[lang] || TRANSLATIONS.en || TRANSLATIONS.it;
   let tpl = table[key] ?? TRANSLATIONS.en[key] ?? TRANSLATIONS.it[key] ?? key;
   if (kwargs) {
-    tpl = tpl.replace(/\{(\w+)\}/g, (_, k) => (k in kwargs ? String(kwargs[k]) : `{${k}}`));
+    tpl = tpl.replace(/\{(\w+)(?::([^}]*))?\}/g, (_, k, fmt) => {
+      if (!(k in kwargs)) return `{${k}}`;
+      const val = kwargs[k];
+      if (fmt && fmt.endsWith("x") && typeof val === "number") {
+        const hex = val.toString(16);
+        const padMatch = fmt.match(/^0(\d+)x$/);
+        return padMatch ? hex.padStart(Number(padMatch[1]), "0") : hex;
+      }
+      return String(val);
+    });
   }
   return tpl;
 }
