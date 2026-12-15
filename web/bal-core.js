@@ -108,7 +108,7 @@ export function getBootId(flags) {
 }
 
 export function setBootIdInFlags(flags, bootId, lang = "en") {
-  if (!(Number.isInteger(bootId) && bootId >= 1 && bootId <= 9999)) {
+  if (!(Number.isInteger(bootId) && bootId >= 0 && bootId <= 9999)) {
     throw new Error(tr(lang, "err_boot_range"));
   }
   let f = (flags >>> 0) & (~(0x3fff << 4) >>> 0);
@@ -116,17 +116,25 @@ export function setBootIdInFlags(flags, bootId, lang = "en") {
   return f >>> 0;
 }
 
-export function appearanceScore(data, pos) {
+export function appearanceScore(data, pos, expectedPid = null, playerBase = null) {
   if (pos < 0 || pos + 72 > data.length) return -1;
   const pid = u32LE(data, pos);
   const flags = u32LE(data, pos + 4);
   const baseCopy = u32LE(data, pos + 8);
   const boots = u32LE(data, pos + 12);
-  if (pid < 0x80000000) return -1;
+  if (expectedPid !== null) {
+    if (pid !== expectedPid) return -1;
+  } else if (pid < 0x80000000) {
+    return -1;
+  }
   if (baseCopy !== 0 && baseCopy > 1000000) return -1;
   const bootId = getBootId(flags);
   let score = 0;
-  if (bootId >= 1 && bootId <= 9999) score += 3;
+  if (bootId >= 1 && bootId <= 9999) {
+    score += 3;
+  } else if (expectedPid !== null && flags === 0 && baseCopy === 0) {
+    score += 2;
+  }
   if (boots === 0 || boots < 100000) score += 1;
   if (pos >= 16) {
     let allFF = true;
@@ -137,6 +145,9 @@ export function appearanceScore(data, pos) {
       }
     }
     if (allFF) score += 4;
+  }
+  if (playerBase !== null && pos > playerBase && pos - playerBase < 0x8000) {
+    score += 3;
   }
   let zeros = 0;
   for (let i = pos + 40; i < pos + 72; i++) {
@@ -153,14 +164,12 @@ function readZeroSlice(buf, start, maxLen) {
   return buf.subarray(start, end);
 }
 
-function encodeAsciiBytes(str, maxBytes) {
-  const upper = String(str || "").toUpperCase();
-  const out = [];
-  for (let i = 0; i < upper.length && out.length < maxBytes; i++) {
-    const code = upper.charCodeAt(i);
-    if (code <= 0x7f) out.push(code);
+function encodeUtf8Bounded(str, maxBytes) {
+  let txt = String(str || "");
+  while (utf8Enc.encode(txt).length > maxBytes) {
+    txt = txt.slice(0, -1);
   }
-  return Uint8Array.from(out);
+  return utf8Enc.encode(txt);
 }
 
 function decodeAscii(bytes) {
@@ -169,6 +178,18 @@ function decodeAscii(bytes) {
     if (bytes[i] <= 0x7f) out += String.fromCharCode(bytes[i]);
   }
   return out;
+}
+
+function decodeCleanName(bytes) {
+  if (!bytes.length) return null;
+  try {
+    const nm = utf8DecFatal.decode(bytes);
+    if (/[\x00-\x1f\x7f]/.test(nm)) return null;
+    if (!/[\p{L}\p{N}]/u.test(nm)) return null;
+    return nm;
+  } catch {
+    return null;
+  }
 }
 
 function eqBytes4(a, b) {
@@ -214,7 +235,14 @@ export class PS4BALSave {
   }
 
   _findPlayerRecord() {
-    const candidates = [];
+    const hintPids = [];
+    for (const hintOff of [0x00c9d4fc, 0x00c73dc4, 0x00c06d00]) {
+      if (hintOff + 4 <= this.raw.length) {
+        hintPids.push(u32LE(this.raw, hintOff));
+      }
+    }
+    const marker = utf8Enc.encode("Players");
+    const created = [];
     const limit = this.raw.length - 0x200;
     for (let off = 0x30; off < limit; off += 4) {
       const pid = u32LE(this.raw, off);
@@ -223,35 +251,72 @@ export class PS4BALSave {
         const h = this.raw[base];
         const w = this.raw[base + 1];
         if (h >= 140 && h <= 220 && w >= 40 && w <= 135) {
-          const nmBytes = readZeroSlice(this.raw, base + 0x38, 46);
-          if (nmBytes.length >= 2) {
-            try {
-              const nm = utf8DecFatal.decode(nmBytes);
-              if (/\p{L}/u.test(nm)) {
-                candidates.push({ base, pid, nm });
-              }
-            } catch {
-              // ignore non-UTF8 match
+          const nm = decodeCleanName(readZeroSlice(this.raw, base + 0x38, 46));
+          if (nm) {
+            let sc = 0;
+            for (const hp of hintPids) {
+              if (hp === pid) sc += 5;
             }
+            let hasPlayers = true;
+            for (let i = 0; i < 7; i++) {
+              if (this.raw[base + 0xef + i] !== marker[i]) {
+                hasPlayers = false;
+                break;
+              }
+            }
+            if (hasPlayers) sc += 10;
+            if (u32LE(this.raw, off + 4) === 0xffffffff) sc += 3;
+            if (nm.length >= 2) sc += 2;
+            created.push({ sc, base, pid, nm });
           }
         }
       }
     }
-    if (!candidates.length) {
-      throw new Error(tr(this.lang, "err_no_player"));
+    if (created.length) {
+      created.sort((a, b) => b.sc - a.sc || a.base - b.base);
+      if (created[0].sc > 0) return created[0];
     }
-    const marker = utf8Enc.encode("Players");
-    for (const c of candidates) {
-      let match = true;
-      for (let i = 0; i < 7; i++) {
-        if (this.raw[c.base + 0xef + i] !== marker[i]) {
-          match = false;
-          break;
+
+    const realHints = [...new Set(hintPids.filter((hp) => hp >= 1 && hp < 0x80000000))];
+    const existing = [];
+    const pat = new Uint8Array(4);
+    for (const hp of realHints) {
+      setU32LE(pat, 0, hp);
+      let pos = 0x30;
+      while (true) {
+        const idx = bytesIndexOfSubarray(this.raw, pat, pos);
+        if (idx < 0 || idx + 0x1e0 > this.raw.length) break;
+        const base = idx - 0x30;
+        const h = this.raw[base];
+        const w = this.raw[base + 1];
+        if (h >= 140 && h <= 220 && w >= 40 && w <= 135) {
+          const nm = decodeCleanName(readZeroSlice(this.raw, base + 0x38, 46));
+          if (nm) {
+            let sc = hintPids.filter((x) => x === hp).length * 4;
+            if (u32LE(this.raw, idx + 4) === hp) sc += 5;
+            if (base >= 16) {
+              let allFF = true;
+              for (let i = base - 20; i < base - 4; i++) {
+                if (this.raw[i] !== 0xff) {
+                  allFF = false;
+                  break;
+                }
+              }
+              if (allFF) sc += 2;
+            }
+            existing.push({ sc, base, pid: hp, nm });
+          }
         }
+        pos = idx + 1;
       }
-      if (match) return c;
     }
-    return candidates[0];
+    if (existing.length) {
+      existing.sort((a, b) => b.sc - a.sc || a.base - b.base);
+      return existing[0];
+    }
+
+    if (created.length) return created[0];
+    throw new Error(tr(this.lang, "err_no_player"));
   }
 
   _findAppearanceRecord() {
@@ -263,7 +328,7 @@ export class PS4BALSave {
     while (true) {
       const idx = bytesIndexOfSubarray(this.raw, pidBytes, pos);
       if (idx < 0) break;
-      const sc = appearanceScore(this.raw, idx);
+      const sc = appearanceScore(this.raw, idx, this.player_id, this.player_base);
       if (sc > bestScore) {
         bestScore = sc;
         bestPos = idx;
@@ -385,7 +450,7 @@ export class PS4BALSave {
     return {
       player_id: this.player_id,
       name: utf8Dec.decode(readZeroSlice(b, 0x38, 46)),
-      shirt_name: decodeAscii(readZeroSlice(b, 0x75, 16)),
+      shirt_name: utf8Dec.decode(readZeroSlice(b, 0x75, 16)),
       height: b[0],
       weight: b[1],
       age: getBits(b, 28, 0, 6),
@@ -423,15 +488,23 @@ export class PS4BALSave {
   writePlayer(vals) {
     const buf = new Uint8Array(this.raw.subarray(this.player_base, this.player_base + 0x210));
 
-    const nmBytes = utf8Enc.encode(String(vals.name || "")).subarray(0, 45);
+    const nmBytes = encodeUtf8Bounded(vals.name, 45);
     buf.fill(0, 0x38, 0x38 + 46);
     buf.set(nmBytes, 0x38);
 
-    const snmBytes = encodeAsciiBytes(vals.shirt_name, 15);
+    const snmBytes = encodeUtf8Bounded(String(vals.shirt_name || "").toUpperCase(), 15);
     buf.fill(0, 0x75, 0x75 + 16);
     buf.set(snmBytes, 0x75);
     buf.fill(0, 0xb2, 0xb2 + 16);
     buf.set(snmBytes, 0xb2);
+    if (this.player_id < 0x80000000 && utf8Dec.decode(buf.subarray(0xef, 0xf6)) !== "Players") {
+      buf.fill(0, 0xef, 0xef + 46);
+      buf.set(nmBytes, 0xef);
+      buf.fill(0, 0x12c, 0x12c + 16);
+      buf.set(snmBytes, 0x12c);
+      buf.fill(0, 0x169, 0x169 + 16);
+      buf.set(snmBytes, 0x169);
+    }
 
     buf[0] = Number(vals.height) & 0xff;
     buf[1] = Number(vals.weight) & 0xff;
@@ -478,8 +551,10 @@ export class PS4BALSave {
     const baseCopy = Number(vals.base_copy);
     if (baseCopy > 0) {
       flags = (flags & ~1) >>> 0;
-    } else {
+    } else if (this.player_id >= 0x80000000) {
       flags = (flags | 1) >>> 0;
+    } else {
+      flags = (flags & ~1) >>> 0;
     }
     setU32LE(this.raw, this.appearance_off + 4, flags);
     setU32LE(this.raw, this.appearance_off + 8, baseCopy);

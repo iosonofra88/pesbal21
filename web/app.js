@@ -1194,8 +1194,13 @@ function updateBootLabel() {
   if (!els.bootLabel) return;
   const raw = els.fldBootId.value.trim();
   const bid = Number(raw);
-  if (!raw || !Number.isInteger(bid) || bid < 1 || bid > 9999) {
+  if (!raw || !Number.isInteger(bid) || bid < 0 || bid > 9999) {
     els.bootLabel.textContent = t("invalid_id");
+    if (els.bootSelect) els.bootSelect.value = "";
+    return;
+  }
+  if (bid === 0) {
+    els.bootLabel.textContent = t("none_0");
     if (els.bootSelect) els.bootSelect.value = "";
     return;
   }
@@ -1680,7 +1685,7 @@ function populateUiFromSave(saveObj, selectFirst = true) {
       [els.fldClubShirt, 0, 999, true],
       [els.fldNatShirt, 0, 999, true],
       [els.fldBaseCopy, 0, 99999999, false],
-      [els.fldBootId, 1, 9999, false],
+      [els.fldBootId, 0, 9999, false],
     ]) {
       validateNumberInput(el, lo, hi, opt);
     }
@@ -1755,7 +1760,7 @@ function collectInputs() {
     penalty_kick: Number(els.motionSelects.motPk.value),
     celebration1: Number(els.motionSelects.motC1.value),
     base_copy: intField(els.fldBaseCopy, 0, 99999999, "Base Copy ID"),
-    boot_id: intField(els.fldBootId, 1, 9999, "Boot ID"),
+    boot_id: intField(els.fldBootId, 0, 9999, "Boot ID"),
     physique: els.physSelects.map((s) => Number(s.value)),
     attributes,
     positions,
@@ -2215,7 +2220,7 @@ function wireEvents() {
   });
   els.fldBootId.addEventListener("input", () => {
     markDirty();
-    validateNumberInput(els.fldBootId, 1, 9999);
+    validateNumberInput(els.fldBootId, 0, 9999);
     updateBootLabel();
   });
   els.bootSelect.addEventListener("change", () => {
