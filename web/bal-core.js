@@ -8,6 +8,10 @@ import {
   PLAYER_NAT_OFF,
   PLAYER_CLUB_TKEY_OFF,
   PLAYER_NAT_TKEY_OFF,
+  TBL_HEADER_OFF,
+  TBL_BASE_OFF,
+  TBL_STRIDE,
+  TBL_NAT_OFF,
   LIVE_ATTRIBUTES,
   REGISTERED_POSITIONS,
   PLAYING_STYLES,
@@ -15,6 +19,11 @@ import {
   POS_LEVELS,
   PLAYER_SKILLS,
   COM_STYLES,
+  TBL_ATTRIBUTES,
+  TBL_POSITIONS,
+  TBL_SKILLS,
+  BAL_TO_TBL_STYLE,
+  TBL_TO_BAL_STYLE,
   TRANSLATIONS,
 } from "./bal-data.js";
 
@@ -225,6 +234,7 @@ export class PS4BALSave {
     this.player_base = found.base;
     this.player_id = found.pid;
     this.appearance_off = this._findAppearanceRecord();
+    this.tbl_off = this._findTblRecord();
     this.teams = this._parseTeamDb();
     const tinfo = this._findPlayerTeams();
     this.club_team = tinfo.club_team;
@@ -341,6 +351,32 @@ export class PS4BALSave {
     return bestPos;
   }
 
+  _findTblRecord() {
+    if (TBL_BASE_OFF + TBL_STRIDE > this.raw.length) return null;
+    const cnt = u32LE(this.raw, TBL_HEADER_OFF);
+    if (cnt < 1 || cnt > 50000 || TBL_BASE_OFF + cnt * TBL_STRIDE > this.raw.length) {
+      return null;
+    }
+    const slotHint = u32LE(this.raw, this.player_base + 0x2c);
+    if (this.player_id >= 0x80000000) {
+      if (u32LE(this.raw, TBL_BASE_OFF + 0x2c) === this.player_id) {
+        return TBL_BASE_OFF;
+      }
+    } else if (slotHint < cnt) {
+      const cand = TBL_BASE_OFF + slotHint * TBL_STRIDE;
+      if (u32LE(this.raw, cand + 0x28) === slotHint && u32LE(this.raw, cand + 0x2c) === this.player_id) {
+        return cand;
+      }
+    }
+    for (let idx = 0; idx < cnt; idx++) {
+      const cand = TBL_BASE_OFF + idx * TBL_STRIDE;
+      if (u32LE(this.raw, cand + 0x2c) === this.player_id) {
+        return cand;
+      }
+    }
+    return null;
+  }
+
   _parseTeamDb() {
     const teams = [];
     for (let idx = 0; idx < TEAM_DB_MAX_SLOTS; idx++) {
@@ -427,21 +463,61 @@ export class PS4BALSave {
       physique.push(((pb >> 4) & 0x0f) - 7);
     }
 
-    const rpIdx = getBits(b, 7, 4, 4);
-    const psIdx = getBits(b, 29, 3, 5);
+    const useTbl = this.player_id < 0x80000000 && this.tbl_off !== null;
+    let rpIdx;
+    let psIdx;
+    let age;
+    let weakUsage;
+    let weakAcc;
+    let form;
+    let injury;
+    let nationality;
     const attributes = {};
-    for (const [name, bo, bs, ln] of LIVE_ATTRIBUTES) {
-      attributes[name] = getBits(b, bo, bs, ln);
-    }
     const positions = {};
-    for (const [name, bo, bs, ln] of POSITION_BITS) {
-      const idx = getBits(b, bo, bs, ln);
-      positions[name] = idx < 3 ? POS_LEVELS[idx] : "C";
-    }
     const skills = {};
-    for (const [name, bo, bs] of PLAYER_SKILLS) {
-      skills[name] = Boolean(getBits(b, bo, bs, 1));
+
+    if (useTbl) {
+      const t = this.raw.subarray(this.tbl_off, this.tbl_off + TBL_STRIDE);
+      rpIdx = getBits(t, 29, 3, 4);
+      const tblPs = getBits(t, 28, 6, 5);
+      psIdx = tblPs < TBL_TO_BAL_STYLE.length ? TBL_TO_BAL_STYLE[tblPs] : 0;
+      age = getBits(t, 26, 2, 6);
+      weakUsage = getBits(t, 33, 2, 2) + 1;
+      weakAcc = getBits(t, 32, 6, 2) + 1;
+      form = getBits(t, 29, 7, 3) + 1;
+      injury = getBits(t, 33, 0, 2) + 1;
+      nationality = u16LE(t, TBL_NAT_OFF);
+      for (const [name, bo, bs] of TBL_ATTRIBUTES) {
+        attributes[name] = getBits(t, bo, bs, 6) + 40;
+      }
+      for (const [name, bo, bs] of TBL_POSITIONS) {
+        const idx = getBits(t, bo, bs, 2);
+        positions[name] = idx < 3 ? POS_LEVELS[idx] : "C";
+      }
+      for (const [name, bo, bs] of TBL_SKILLS) {
+        skills[name] = Boolean(getBits(t, bo, bs, 1));
+      }
+    } else {
+      rpIdx = getBits(b, 7, 4, 4);
+      psIdx = getBits(b, 29, 3, 5);
+      age = getBits(b, 28, 0, 6);
+      weakUsage = getBits(b, 35, 0, 2) + 1;
+      weakAcc = getBits(b, 34, 4, 2) + 1;
+      form = getBits(b, 23, 4, 3) + 1;
+      injury = getBits(b, 34, 6, 2) + 1;
+      nationality = u16LE(b, PLAYER_NAT_OFF);
+      for (const [name, bo, bs, ln] of LIVE_ATTRIBUTES) {
+        attributes[name] = getBits(b, bo, bs, ln);
+      }
+      for (const [name, bo, bs, ln] of POSITION_BITS) {
+        const idx = getBits(b, bo, bs, ln);
+        positions[name] = idx < 3 ? POS_LEVELS[idx] : "C";
+      }
+      for (const [name, bo, bs] of PLAYER_SKILLS) {
+        skills[name] = Boolean(getBits(b, bo, bs, 1));
+      }
     }
+
     const com_styles = {};
     for (const [name, bo, bs] of COM_STYLES) {
       com_styles[name] = Boolean(getBits(b, bo, bs, 1));
@@ -453,15 +529,15 @@ export class PS4BALSave {
       shirt_name: utf8Dec.decode(readZeroSlice(b, 0x75, 16)),
       height: b[0],
       weight: b[1],
-      age: getBits(b, 28, 0, 6),
+      age,
       foot: getBits(b, 3, 7, 1) ? "Left" : "Right",
       reg_pos: rpIdx < REGISTERED_POSITIONS.length ? REGISTERED_POSITIONS[rpIdx] : "CF",
       playing_style: psIdx < PLAYING_STYLES.length ? PLAYING_STYLES[psIdx] : "-",
-      weak_usage: getBits(b, 35, 0, 2) + 1,
-      weak_acc: getBits(b, 34, 4, 2) + 1,
-      form: getBits(b, 23, 4, 3) + 1,
-      injury: getBits(b, 34, 6, 2) + 1,
-      nationality: u16LE(b, PLAYER_NAT_OFF),
+      weak_usage: weakUsage,
+      weak_acc: weakAcc,
+      form,
+      injury,
+      nationality,
       celebration1: b[2],
       dribble_hunch: getBits(b, 30, 0, 3) + 1,
       run_hunch: getBits(b, 30, 3, 3) + 1,
@@ -542,6 +618,31 @@ export class PS4BALSave {
 
     this.raw.set(buf, this.player_base);
 
+    if (this.tbl_off !== null) {
+      const tbuf = new Uint8Array(this.raw.subarray(this.tbl_off, this.tbl_off + TBL_STRIDE));
+      const psBal = PLAYING_STYLES.indexOf(vals.playing_style);
+      const psTbl = psBal >= 0 && psBal < BAL_TO_TBL_STYLE.length ? BAL_TO_TBL_STYLE[psBal] : 0;
+      putBits(tbuf, 26, 2, 6, Number(vals.age));
+      putBits(tbuf, 29, 3, 4, REGISTERED_POSITIONS.indexOf(vals.reg_pos));
+      putBits(tbuf, 28, 6, 5, psTbl);
+      putBits(tbuf, 33, 2, 2, Number(vals.weak_usage) - 1);
+      putBits(tbuf, 32, 6, 2, Number(vals.weak_acc) - 1);
+      putBits(tbuf, 29, 7, 3, Number(vals.form) - 1);
+      putBits(tbuf, 33, 0, 2, Number(vals.injury) - 1);
+      setU16LE(tbuf, TBL_NAT_OFF, Number(vals.nationality));
+      for (const [name, bo, bs] of TBL_ATTRIBUTES) {
+        const v6 = Math.max(0, Math.min(63, Number(vals.attributes[name]) - 40));
+        putBits(tbuf, bo, bs, 6, v6);
+      }
+      for (const [name, bo, bs] of TBL_POSITIONS) {
+        putBits(tbuf, bo, bs, 2, POS_LEVELS.indexOf(vals.positions[name]));
+      }
+      for (const [name, bo, bs] of TBL_SKILLS) {
+        putBits(tbuf, bo, bs, 1, vals.skills[name] ? 1 : 0);
+      }
+      this.raw.set(tbuf, this.tbl_off);
+    }
+
     const pid = u32LE(this.raw, this.appearance_off);
     if (pid !== this.player_id) {
       throw new Error(tr(this.lang, "err_app_align"));
@@ -586,15 +687,35 @@ export function estimateOvr(regPos, attrs, height, _weight, wu, wa, _fm, _ir, we
   let rawVal;
   if (entry && !Array.isArray(entry) && Array.isArray(entry.w)) {
     const w = entry.w;
-    const c = entry.c || [1.0, 0.0, 0.0, 0.0];
     const feats = [...aVec, Number(height), Number(wa ?? 2), Number(wu ?? 2), 1.0];
     let sVal = 0;
     for (let i = 0; i < w.length; i++) sVal += w[i] * feats[i];
-    rawVal =
-      sVal * c[0] +
-      Math.max(0.0, sVal - 78.0) * c[1] +
-      Math.max(0.0, 62.0 - sVal) * c[2] +
-      c[3];
+    if (Array.isArray(entry.knots) && Array.isArray(entry.slopes)) {
+      const ks = entry.knots;
+      const sl = entry.slopes;
+      rawVal = Number(entry.anchor ?? ks[0]);
+      const nSl = sl.length;
+      for (let j = 0; j < nSl; j++) {
+        const sj = sl[j];
+        if (j === 0) {
+          const k0 = ks[0];
+          rawVal += sj * (Math.min(sVal, k0) - k0);
+        } else if (j === nSl - 1) {
+          rawVal += sj * Math.max(0.0, sVal - ks[ks.length - 1]);
+        } else {
+          const lo = ks[j - 1];
+          const hi = ks[j];
+          rawVal += sj * Math.min(Math.max(sVal - lo, 0.0), hi - lo);
+        }
+      }
+    } else {
+      const c = entry.c || [1.0, 0.0, 0.0, 0.0];
+      rawVal =
+        sVal * c[0] +
+        Math.max(0.0, sVal - 78.0) * c[1] +
+        Math.max(0.0, 62.0 - sVal) * c[2] +
+        c[3];
+    }
   } else {
     const feats = [...aVec, Number(height), 1.0];
     let sum = 0;
