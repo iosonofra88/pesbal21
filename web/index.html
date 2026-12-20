@@ -56,7 +56,10 @@
     </header>
 
     <section class="hero-card card" aria-live="polite">
-      <div id="ovrBadge" class="ovr-badge ovr-empty" tabindex="0">VG: --</div>
+      <div class="ovr-wrap">
+        <div id="ovrBadge" class="ovr-badge ovr-empty" tabindex="0">VG: --</div>
+        <span class="ovr-est-tag" data-i18n="ovr_est_tag">~ stimato</span>
+      </div>
       <div class="hero-main">
         <h1 id="heroTitle" class="hero-title" data-i18n="hero_title_none">Nessun salvataggio caricato</h1>
         <p id="heroSub" class="hero-sub" data-i18n="hero_sub_none">Trascina qui lo ZIP decifrato di GarlicSaves o seleziona data.bin.</p>
@@ -171,17 +174,20 @@
 
       <!-- TAB 1: ABILITIES -->
       <section class="tab-panel" role="tabpanel" id="panel-abilities" aria-labelledby="tabBtn-abilities">
-        <div class="toolbar-card card">
-          <div class="toolbar-left">
-            <span id="abOvrInline" class="inline-ovr">VG: --</span>
-            <button type="button" class="btn btn-pill" data-all-attr="99">99</button>
-            <button type="button" class="btn btn-pill" data-all-attr="95">95</button>
-            <button type="button" class="btn btn-pill" data-all-attr="90">90</button>
-            <button type="button" class="btn btn-pill" data-all-attr="85">85</button>
-            <button type="button" class="btn btn-pill" data-all-attr="75">75</button>
-            <button type="button" id="btnMaxOutfield" class="btn btn-secondary" data-i18n="btn_max_outfield">Max Campo (99)</button>
+        <div class="toolbar-card card toolbar-with-note">
+          <div class="toolbar-row">
+            <div class="toolbar-left">
+              <span id="abOvrInline" class="inline-ovr" tabindex="0">VG: --</span>
+              <button type="button" class="btn btn-pill" data-all-attr="99">99</button>
+              <button type="button" class="btn btn-pill" data-all-attr="95">95</button>
+              <button type="button" class="btn btn-pill" data-all-attr="90">90</button>
+              <button type="button" class="btn btn-pill" data-all-attr="85">85</button>
+              <button type="button" class="btn btn-pill" data-all-attr="75">75</button>
+              <button type="button" id="btnMaxOutfield" class="btn btn-secondary" data-i18n="btn_max_outfield">Max Campo (99)</button>
+            </div>
+            <button type="button" class="btn btn-pill js-undo" data-i18n="btn_undo">Annulla</button>
           </div>
-          <button type="button" class="btn btn-pill js-undo" data-i18n="btn_undo">Annulla</button>
+          <p class="ovr-est-note" data-i18n="ovr_est_note">&#9888; Valore stimato: per un'accuratezza del 100% verifica nella modalità Edit del gioco.</p>
         </div>
 
         <div class="abilities-grid">

@@ -2084,6 +2084,10 @@ function wireEvents() {
   els.ovrBadge.addEventListener("focus", () => showTooltip(els.ovrBadge, t("ovr_tip")));
   els.ovrBadge.addEventListener("mouseleave", hideTooltip);
   els.ovrBadge.addEventListener("blur", hideTooltip);
+  els.abOvrInline.addEventListener("mouseenter", () => scheduleTooltip(els.abOvrInline, t("ovr_tip")));
+  els.abOvrInline.addEventListener("focus", () => showTooltip(els.abOvrInline, t("ovr_tip")));
+  els.abOvrInline.addEventListener("mouseleave", hideTooltip);
+  els.abOvrInline.addEventListener("blur", hideTooltip);
 
   els.dirtyBadge.addEventListener("mouseenter", () => scheduleTooltip(els.dirtyBadge, t("dirty_tip")));
   els.dirtyBadge.addEventListener("focus", () => showTooltip(els.dirtyBadge, t("dirty_tip")));
